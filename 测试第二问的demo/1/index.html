@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>回环之门一</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f4ecd9;
+    color: #4b3220;
+    overflow: hidden;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .app {
+    height: 100dvh;
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 12px);
+    gap: 8px;
+  }
+  .topbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .title { font-size: 20px; font-weight: 800; letter-spacing: .02em; margin: 0; white-space: nowrap; color: #4b3220; }
+  .spacer { flex: 1; }
+  .hearts { display: flex; gap: 2px; align-items: center; }
+  .heart { width: 18px; height: 18px; display: block; transition: transform .25s ease; }
+  .heart path { fill: #35a2e8; }
+  .heart.lost { transform: scale(.88); }
+  .heart.lost path { fill: #d8cdb4; }
+  .heart.pop { animation: heartPop .4s ease; }
+  @keyframes heartPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(.88); }
+  }
+  .pill {
+    background: transparent; border: 1px solid rgba(122,90,58,.35); border-radius: 999px;
+    padding: 4px 9px; font-size: 13px; font-weight: 600; color: #8a7358;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .pill b { color: #4b3220; }
+  .rule-banner {
+    border: 1px solid rgba(122,90,58,.35); border-radius: 12px; padding: 6px 12px;
+    text-align: center; line-height: 1.45; background: transparent;
+  }
+  .rule-banner .main { font-size: 15px; font-weight: 700; color: #4b3220; }
+  .rule-banner .sub { display: block; font-size: 12px; font-weight: 600; color: #8a7358; }
+  .hl-purple { color: #8b6bb8; }
+  .hl-cyan { color: #4f8f8a; }
+  .hl-orange { color: #c47a4a; }
+  .stage-row { display: flex; align-items: center; gap: 10px; }
+  .stage { font-size: 14px; font-weight: 700; color: #8a7358; white-space: nowrap; }
+  .progress { flex: 1; height: 4px; border-radius: 999px; background: rgba(122,90,58,.18); overflow: hidden; }
+  .progress > div {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: #5b8fc9;
+    transition: width .45s ease;
+  }
+  .board-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  canvas#board {
+    display: block; border-radius: 14px;
+    border: 1px solid rgba(122,90,58,.35);
+    touch-action: none; cursor: pointer;
+  }
+  .legend {
+    display: flex; justify-content: center; gap: 14px; font-size: 12.5px;
+    color: #8a7358; font-weight: 600; flex-wrap: wrap;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .ring {
+    width: 14px; height: 14px; border-radius: 50%; border: 2px solid;
+    display: inline-block; background: transparent;
+  }
+  .ring-purple { border-color: #8b6bb8; }
+  .ring-cyan { border-color: #4f8f8a; }
+  .ring-orange { border-color: #c47a4a; }
+  .controls { display: flex; gap: 10px; }
+  .controls button {
+    flex: 1; min-height: 50px; border: 1px solid rgba(122,90,58,.45); background: transparent;
+    color: #4b3220; font-size: 16px; font-weight: 700; border-radius: 14px;
+    cursor: pointer; font-family: inherit;
+    touch-action: manipulation;
+  }
+  .controls button:active { transform: scale(.97); background: rgba(122,90,58,.08); }
+  .controls button.primary { background: rgba(122,90,58,.08); border-color: rgba(122,90,58,.55); color: #4b3220; }
+  .controls button.primary:active { background: rgba(122,90,58,.16); }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(75,50,32,.35);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; z-index: 20;
+  }
+  .overlay[hidden] { display: none; }
+  .card {
+    background: #fbf6e9; border: 1px solid rgba(122,90,58,.35); border-radius: 18px; padding: 24px 22px 20px;
+    width: 100%; max-width: 400px; max-height: 88dvh; overflow-y: auto;
+    text-align: center; animation: cardIn .3s cubic-bezier(.2, 1.4, .4, 1);
+  }
+  @keyframes cardIn {
+    from { transform: scale(.94) translateY(10px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .card h2 { margin: 0 0 8px; font-size: 25px; color: #4b3220; }
+  .card p { margin: 6px 0; color: #8a7358; font-size: 15px; line-height: 1.65; }
+  .card .stats { display: flex; gap: 10px; margin: 18px 0 20px; }
+  .card .stat { flex: 1; background: transparent; border: 1px solid rgba(122,90,58,.3); border-radius: 14px; padding: 12px 6px; }
+  .card .stat .num { font-size: 24px; font-weight: 800; color: #4b3220; font-variant-numeric: tabular-nums; }
+  .card .stat .lab { font-size: 12.5px; color: #8a7358; margin-top: 2px; }
+  .card button {
+    width: 100%; min-height: 52px; border: 1px solid rgba(122,90,58,.55); border-radius: 14px;
+    background: rgba(122,90,58,.08); color: #4b3220; font-size: 17px; font-weight: 700;
+    font-family: inherit; cursor: pointer; touch-action: manipulation;
+  }
+  .card button:active { transform: scale(.98); }
+  .card .rules { text-align: left; margin: 4px 0 16px; }
+  .card .rules p { margin: 10px 0; font-size: 14.5px; }
+  .card .rules b { color: #4b3220; }
+  .diagram {
+    background: #f4ecd9; border: 1px solid rgba(122,90,58,.3); border-radius: 14px; padding: 10px 12px 8px; margin: 10px 0;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .diagram .cap { font-size: 13.5px; color: #8a7358; line-height: 1.55; margin: 4px 0 2px; }
+  .diagram .cap b { color: #4b3220; }
+  @media (max-width: 430px) {
+    .topbar { gap: 5px; flex-wrap: nowrap; }
+    .title { font-size: 18px; }
+    .heart { width: 16px; height: 16px; }
+    .pill { font-size: 12px; padding: 3px 7px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
+    .progress > div { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <h1 class="title">回环之门一</h1>
+    <div class="spacer"></div>
+    <div class="hearts" id="hearts" aria-label="剩余生命"></div>
+    <div class="pill">剩余 <b id="remain">16</b></div>
+    <div class="pill" id="timer">00:00</div>
+  </div>
+
+  <div class="rule-banner">
+    <span class="main">新能力：射线穿过<span class="hl-purple">传送门</span>，从<span class="hl-cyan">配对的门</span>出来——挡你的箭头可能在棋盘另一头</span>
+  </div>
+
+  <div class="stage-row">
+    <div class="stage" id="stage">开局：先看门对面</div>
+    <div class="progress"><div id="progressFill"></div></div>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <canvas id="board"></canvas>
+  </div>
+
+  <div class="legend">
+    <span><i class="ring ring-purple"></i>紫门一对</span>
+    <span><i class="ring ring-cyan"></i>青门一对</span>
+    <span>长按箭头看射线</span>
+  </div>
+
+  <div class="controls">
+    <button id="btnRestart" type="button">重开</button>
+    <button id="btnHint" type="button" class="primary">提示</button>
+    <button id="btnHelp" type="button">说明</button>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" hidden>
+  <div class="card">
+    <h2 id="resultTitle">通关！</h2>
+    <p id="resultText"></p>
+    <div class="stats">
+      <div class="stat"><div class="num" id="statTime">00:00</div><div class="lab">用时</div></div>
+      <div class="stat"><div class="num" id="statHearts">0</div><div class="lab">扣水滴</div></div>
+      <div class="stat"><div class="num" id="statRemain">0</div><div class="lab">剩余箭头</div></div>
+    </div>
+    <button id="btnAgain" type="button">再玩一次</button>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="card">
+    <h2>怎么玩</h2>
+    <div class="rules">
+      <p><b>点一支箭头</b>，它会沿箭头方向滑出棋盘——前提是它前方整条路上没有别的箭头挡着。</p>
+      <p><b>新能力 · 传送门：</b>棋盘上有<span class="hl-purple"><b>紫</b></span>、<span class="hl-cyan"><b>青</b></span>两对圆环门。射线钻进一个门，会从同色的另一个门<b>同方向</b>出来继续走；箭头滑出时身体也会穿门。所以挡你的箭头，可能在棋盘另一头。</p>
+      <p><b>被挡住还点</b>，箭头会撞上去并扣一滴水。3 滴水扣完就失败。</p>
+      <p><b>长按任意箭头</b>可以看它的完整射线：<b style="color:#5b8fc9">蓝色虚线</b>是射线走的路，虚线连起一对门，<b style="color:#c0564a">红框</b>标出挡路的格子（没有红框就是通畅能走）。长按不扣水滴。</p>
+      <p>这一关 16 支箭头里有 8 支的出口要穿门。点之前先看一眼门对面。</p>
+    </div>
+    <button id="btnCloseHelp" type="button">知道了</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var COLS = 11, ROWS = 13;
+  // Original v2 level: 16 arrows, two portal pairs. Cells are tail -> head.
+  var LEVEL = [
+    [[1,3],[1,2],[1,1],[1,0],[2,0]],
+    [[5,4],[5,3],[4,3],[4,2],[3,2],[2,2],[2,1]],
+    [[6,0],[5,0],[5,1],[6,1],[7,1],[7,2]],
+    [[9,4],[9,3],[10,3],[10,2],[10,1],[10,0]],
+    [[2,3],[2,4],[3,4],[4,4],[4,5],[3,5]],
+    [[2,5],[2,6],[3,6],[4,6]],
+    [[7,5],[7,4],[8,4],[8,5],[9,5],[10,5],[10,4]],
+    [[3,9],[3,8],[2,8],[2,7],[1,7],[0,7],[0,6]],
+    [[6,5],[5,5],[5,6],[5,7],[4,7],[3,7]],
+    [[7,7],[6,7],[6,8],[5,8],[5,9],[6,9]],
+    [[9,10],[9,9],[9,8],[8,8],[7,8],[7,9]],
+    [[0,10],[1,10],[1,11],[0,11],[0,12],[1,12],[2,12]],
+    [[2,10],[2,11],[3,11],[3,12],[4,12],[4,11]],
+    [[3,10],[4,10],[5,10],[5,11],[5,12]],
+    [[6,12],[6,11],[6,10],[7,10],[7,11]],
+    [[8,9],[8,10],[8,11],[8,12],[9,12],[10,12],[10,11]]
+  ];
+  var ARROW_COLORS = [
+    '#4b3220', '#4b3220', '#4b3220', '#4b3220',
+    '#4b3220', '#4b3220', '#4b3220', '#4b3220',
+    '#4b3220', '#4b3220', '#4b3220', '#4b3220',
+    '#4b3220', '#4b3220', '#4b3220', '#4b3220'
+  ];
+  // Plain coloured rings, nothing inside. A ray entering a door comes
+  // out of the same-colour door travelling in the same direction.
+  var PORTAL_PAIRS = [
+    { id: 'purple', color: '#8b6bb8', doors: [{ at: [0, 4] }, { at: [10, 9] }] },
+    { id: 'cyan', color: '#4f8f8a', doors: [{ at: [3, 0] }, { at: [7, 12] }] }
+  ];
+  var portalMap = {};
+  PORTAL_PAIRS.forEach(function (pair) {
+    pair.doors.forEach(function (door, i) {
+      door.pair = pair;
+      door.other = pair.doors[1 - i];
+      portalMap[door.at[0] + ',' + door.at[1]] = door;
+    });
+  });
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var canvas = document.getElementById('board');
+  var ctx = canvas.getContext('2d');
+  var wrap = document.getElementById('boardWrap');
+  var remainEl = document.getElementById('remain');
+  var timerEl = document.getElementById('timer');
+  var stageEl = document.getElementById('stage');
+  var progressEl = document.getElementById('progressFill');
+  var heartsEl = document.getElementById('hearts');
+
+  var HEART_SVG = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C12 3 5.5 10.2 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.2 12 3 12 3z"/></svg>';
+  heartsEl.innerHTML = HEART_SVG + HEART_SVG + HEART_SVG;
+  var heartEls = heartsEl.querySelectorAll('.heart');
+
+  var arrows, hearts, heartsLost, remaining, combo, gameOver;
+  var hintIndex = -1, hintUntil = 0;
+  var rayIndex = -1;
+  var blockerFlash = null;
+  var portalFlashes = [];
+  var timer = { started: false, running: false, elapsed: 0, since: 0 };
+  var cell = 24, pad = 14, viewW = 0, viewH = 0, dpr = 1;
+
+  /* Each arrow's full travel path is fixed: tail..head, then the ray
+     straight ahead. Entering a portal door teleports the ray to the
+     same-colour door, still travelling in the same direction. Entry
+     and exit share the same arc length s (exit flagged jump), so the
+     snake renders as two segments while crossing: the tail part
+     shrinks into one ring while the head part grows out of the other. */
+  function buildPath(a) {
+    var L = a.cells.length - 1;
+    var points = a.cells.map(function (c, i) {
+      var dir = i < L
+        ? [a.cells[i + 1][0] - c[0], a.cells[i + 1][1] - c[1]]
+        : a.dir;
+      return { x: c[0], y: c[1], s: i, jump: false, outside: false, dir: dir };
+    });
+    var head = a.cells[L];
+    var pos = [head[0], head[1]];
+    var dir = a.dir;
+    var dist = 0, jumps = [], loop = false;
+    var visited = {};
+    for (var guard = 0; guard < 240; guard++) {
+      var stateKey = pos[0] + ',' + pos[1] + ',' + dir[0] + ',' + dir[1];
+      if (visited[stateKey]) { loop = true; break; }
+      visited[stateKey] = true;
+      var nx = pos[0] + dir[0], ny = pos[1] + dir[1];
+      dist++;
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) {
+        points.push({
+          x: nx + dir[0] * 0.35, y: ny + dir[1] * 0.35,
+          s: L + dist + 0.35, jump: false, outside: true, dir: dir
+        });
+        break;
+      }
+      var door = portalMap[nx + ',' + ny];
+      if (door) {
+        var exitDoor = door.other;
+        jumps.push({
+          pair: door.pair, entry: [nx, ny], exit: exitDoor.at,
+          entryDist: dist, order: jumps.length + 1
+        });
+        points.push({ x: nx, y: ny, s: L + dist, jump: false, outside: false, dir: dir });
+        points.push({
+          x: exitDoor.at[0], y: exitDoor.at[1], s: L + dist,
+          jump: true, outside: false, dir: dir
+        });
+        pos = exitDoor.at;
+        continue;
+      }
+      points.push({ x: nx, y: ny, s: L + dist, jump: false, outside: false, dir: dir });
+      pos = [nx, ny];
+    }
+    return {
+      points: points, jumps: jumps, loop: loop, L: L,
+      exitS: points[points.length - 1].s
+    };
+  }
+
+  function makeArrows() {
+    return LEVEL.map(function (cells, i) {
+      var head = cells[cells.length - 1], prev = cells[cells.length - 2];
+      var a = {
+        index: i,
+        cells: cells,
+        dir: [head[0] - prev[0], head[1] - prev[1]],
+        color: ARROW_COLORS[i],
+        status: 'alive',
+        animStart: 0,
+        animDur: 600,
+        bumpStart: 0,
+        bumpMax: 0
+      };
+      a.path = buildPath(a);
+      return a;
+    });
+  }
+
+  function reset() {
+    arrows = makeArrows();
+    hearts = 3; heartsLost = 0;
+    remaining = arrows.length;
+    combo = 0; gameOver = false;
+    hintIndex = -1; rayIndex = -1; blockerFlash = null; portalFlashes = [];
+    timer = { started: false, running: false, elapsed: 0, since: 0 };
+    document.getElementById('resultOverlay').hidden = true;
+    document.getElementById('helpOverlay').hidden = true;
+    for (var i = 0; i < heartEls.length; i++) {
+      heartEls[i].classList.remove('lost', 'pop');
+    }
+    updateHud();
+    timerEl.textContent = '00:00';
+  }
+
+  // Returns null if clear, else {x,y,dist,viaPortal} of first blocking cell.
+  function blockerFor(a) {
+    var occ = {};
+    arrows.forEach(function (o) {
+      if (o === a || o.status !== 'alive') return;
+      o.cells.forEach(function (c) { occ[c[0] + ',' + c[1]] = true; });
+    });
+    var via = null, jumpIdx = 0;
+    var pts = a.path.points;
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      if (p.s <= a.path.L) continue;
+      if (p.jump) {
+        via = a.path.jumps[jumpIdx] ? a.path.jumps[jumpIdx].pair.id : via;
+        jumpIdx++;
+        continue;
+      }
+      if (p.outside) continue;
+      if (occ[p.x + ',' + p.y]) {
+        return { x: p.x, y: p.y, dist: p.s - a.path.L, viaPortal: via };
+      }
+    }
+    if (a.path.loop) {
+      var last = pts[pts.length - 1];
+      return { x: last.x, y: last.y, dist: last.s - a.path.L, viaPortal: via };
+    }
+    return null;
+  }
+  function movableList() {
+    return arrows.filter(function (a) { return a.status === 'alive' && !blockerFor(a); });
+  }
+
+  /* ---------------- audio ---------------- */
+  var audioCtx = null;
+  function unlockAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    if (!audioCtx) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(vol || 0.16, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  var SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  function successSound() {
+    var step = SCALE[Math.min(combo, SCALE.length - 1)];
+    var f = 523.25 * Math.pow(2, step / 12);
+    tone(f, 0.22, 'triangle', 0.18);
+    tone(f * 2, 0.12, 'sine', 0.05);
+  }
+  function portalSound(delaySec, order) {
+    var base = 240 * Math.pow(1.22, order || 0);
+    tone(base, 0.30, 'sine', 0.07, delaySec, base * 3.6);
+    tone(base * 2, 0.22, 'triangle', 0.035, delaySec + 0.03, base * 4.8);
+  }
+  function bumpSound() { tone(150, 0.18, 'square', 0.10, 0, 72); }
+  function winSound() {
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      tone(f, 0.3, 'triangle', 0.16, i * 0.11);
+    });
+  }
+
+  /* ---------------- timer ---------------- */
+  function startTimer() {
+    if (!timer.started) { timer.started = true; timer.running = true; timer.since = performance.now(); }
+  }
+  function pauseTimer() {
+    if (timer.running) { timer.elapsed += performance.now() - timer.since; timer.running = false; }
+  }
+  function resumeTimer() {
+    if (timer.started && !timer.running && !gameOver) { timer.running = true; timer.since = performance.now(); }
+  }
+  function elapsedMs() {
+    return timer.elapsed + (timer.running ? performance.now() - timer.since : 0);
+  }
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60);
+    return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+  }
+
+  function updateHud() {
+    remainEl.textContent = remaining;
+    progressEl.style.width = ((LEVEL.length - remaining) / LEVEL.length * 100) + '%';
+    var text;
+    if (remaining > 12) text = '开局：先看门对面';
+    else if (remaining >= 8) text = '中段：穿门找出口';
+    else if (remaining > 0) text = '收尾：只剩一条路';
+    else text = '全部滑出！';
+    stageEl.textContent = text;
+  }
+
+  /* ---------------- actions ---------------- */
+  function easeOut(t) { return 1 - Math.pow(1 - t, 1.7); }
+  function easeOutInverse(f) { return 1 - Math.pow(1 - f, 1 / 1.7); }
+
+  function tapArrow(a) {
+    if (gameOver || a.status !== 'alive') return;
+    var now = performance.now();
+    if (a.bumpStart && now - a.bumpStart < 320) return;
+    startTimer();
+    var blocker = blockerFor(a);
+    if (!blocker) {
+      a.status = 'exiting';
+      a.animStart = now;
+      a.animDur = Math.round(Math.min(2300, 320 + a.path.exitS * 62));
+      remaining--;
+      if (hintIndex === a.index) hintIndex = -1;
+      successSound();
+      combo++;
+      a.path.jumps.forEach(function (jump) {
+        [jump.entryDist, jump.entryDist + a.path.L].forEach(function (off, k) {
+          var f = Math.min(1, off / a.path.exitS);
+          var delayMs = a.animDur * easeOutInverse(f);
+          portalFlashes.push({
+            id: jump.pair.id, at: now + delayMs, until: now + delayMs + 480
+          });
+          if (k === 0) portalSound(delayMs / 1000, jump.order - 1);
+        });
+      });
+      updateHud();
+      if (remaining === 0) {
+        gameOver = true;
+        pauseTimer();
+        setTimeout(function () { showResult(true); winSound(); }, a.animDur + 180);
+      }
+    } else {
+      a.bumpStart = now;
+      a.bumpMax = Math.min(0.32, Math.max(0.14, blocker.dist - 0.62));
+      blockerFlash = { x: blocker.x, y: blocker.y, viaPortal: blocker.viaPortal, until: now + 800 };
+      combo = 0;
+      hearts--; heartsLost++;
+      bumpSound();
+      if (navigator.vibrate) navigator.vibrate(35);
+      var lostEl = heartEls[hearts];
+      if (lostEl) { lostEl.classList.add('lost', 'pop'); }
+      if (hearts <= 0) {
+        gameOver = true;
+        pauseTimer();
+        setTimeout(function () { showResult(false); }, 520);
+      }
+    }
+  }
+
+  function showResult(won) {
+    document.getElementById('resultTitle').textContent = won ? '通关！' : '水滴用完了';
+    document.getElementById('resultText').textContent = won
+      ? (heartsLost === 0
+          ? '一滴水都没扣就通关——门对面的挡路者，全被你看穿了。'
+          : '16 支箭头全部滑出，穿门收尾干净利落。')
+      : '还剩 ' + remaining + ' 支箭头。记住：进门方向不变，从同色门继续走；长按能看完整射线。';
+    document.getElementById('statTime').textContent = fmt(elapsedMs());
+    document.getElementById('statHearts').textContent = heartsLost;
+    document.getElementById('statRemain').textContent = remaining;
+    document.getElementById('btnAgain').textContent = won ? '再玩一次' : '重新开始';
+    document.getElementById('resultOverlay').hidden = false;
+  }
+
+  /* ---------------- drawing ---------------- */
+  function resize() {
+    var availW = wrap.clientWidth, availH = wrap.clientHeight;
+    if (!availW || !availH) return;
+    cell = Math.min(availW / (COLS + 1.1), availH / (ROWS + 1.1));
+    pad = cell * 0.55;
+    viewW = cell * COLS + pad * 2;
+    viewH = cell * ROWS + pad * 2;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+  }
+  function px(gx) { return pad + (gx + 0.5) * cell; }
+  function py(gy) { return pad + (gy + 0.5) * cell; }
+
+  function snakeSegments(a, offset) {
+    var pts = a.path.points;
+    var lo = offset, hi = offset + a.path.L;
+    var segments = [], current = null;
+    function interp(p, q, s) {
+      var t = (s - p.s) / (q.s - p.s);
+      return [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t];
+    }
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p = pts[i], q = pts[i + 1];
+      if (q.jump) {
+        if (current) segments.push(current);
+        current = (q.s >= lo && q.s <= hi) ? [[q.x, q.y]] : null;
+        continue;
+      }
+      var aS = Math.max(p.s, lo), bS = Math.min(q.s, hi);
+      if (aS > bS) continue;
+      var pa = interp(p, q, aS), pb = interp(p, q, bS);
+      if (!current) {
+        current = [pa, pb];
+      } else {
+        var last = current[current.length - 1];
+        if (Math.hypot(last[0] - pa[0], last[1] - pa[1]) > 0.001) {
+          segments.push(current);
+          current = [pa, pb];
+        } else {
+          current.push(pb);
+        }
+      }
+    }
+    if (current) segments.push(current);
+    return segments;
+  }
+
+  function headDirAt(a, s) {
+    var pts = a.path.points;
+    for (var i = 0; i < pts.length; i++) {
+      if (pts[i].jump && Math.abs(pts[i].s - s) < 0.0001) return pts[i].dir;
+    }
+    for (var j = 0; j < pts.length - 1; j++) {
+      var p = pts[j], q = pts[j + 1];
+      if (q.jump) continue;
+      if (s >= p.s && s <= q.s) {
+        return [Math.sign(q.x - p.x), Math.sign(q.y - p.y)];
+      }
+    }
+    return pts[pts.length - 1].dir;
+  }
+
+  function arrowOffset(a, now) {
+    if (a.status === 'exiting') {
+      var t = Math.min(1, (now - a.animStart) / a.animDur);
+      if (t >= 1) a.status = 'gone';
+      return easeOut(t) * a.path.exitS;
+    }
+    if (a.bumpStart) {
+      var bt = (now - a.bumpStart) / 320;
+      if (bt < 1) return a.bumpMax * Math.sin(Math.PI * bt);
+      a.bumpStart = 0;
+    }
+    return 0;
+  }
+
+  function traceSegment(seg) {
+    ctx.beginPath();
+    seg.forEach(function (p, i) {
+      if (i === 0) ctx.moveTo(px(p[0]), py(p[1]));
+      else ctx.lineTo(px(p[0]), py(p[1]));
+    });
+    if (seg.length === 1) ctx.lineTo(px(seg[0][0]) + 0.01, py(seg[0][1]));
+  }
+
+  function drawArrow(a, now) {
+    var offset = arrowOffset(a, now);
+    if (a.status === 'gone') return;
+    var segments = snakeSegments(a, offset);
+    if (!segments.length) return;
+    var lastSeg = segments[segments.length - 1];
+    var headPt = lastSeg[lastSeg.length - 1];
+    var isHint = a.index === hintIndex && now < hintUntil && a.status === 'alive';
+    var width = cell * 0.16;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (isHint) {
+      var pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 130);
+      ctx.strokeStyle = '#5b8fc9';
+      ctx.globalAlpha = 0.20 + 0.18 * pulse;
+      ctx.lineWidth = width + cell * (0.16 + 0.08 * pulse);
+      segments.forEach(function (seg) { traceSegment(seg); ctx.stroke(); });
+      ctx.globalAlpha = 1;
+      var rt = reducedMotion ? 0.4 : (now % 750) / 750;
+      ctx.strokeStyle = '#5b8fc9';
+      ctx.globalAlpha = 0.55 * (1 - rt);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px(headPt[0]), py(headPt[1]), cell * (0.35 + 0.55 * rt), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = width;
+    segments.forEach(function (seg) { traceSegment(seg); ctx.stroke(); });
+
+    var d = headDirAt(a, offset + a.path.L);
+    var perp = [-d[1], d[0]];
+    var hx = px(headPt[0]), hy = py(headPt[1]);
+    var tipX = hx + d[0] * cell * 0.36, tipY = hy + d[1] * cell * 0.36;
+    var baseX = hx - d[0] * cell * 0.06, baseY = hy - d[1] * cell * 0.06;
+    var half = cell * 0.15;
+    ctx.fillStyle = a.color;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(baseX + perp[0] * half, baseY + perp[1] * half);
+    ctx.lineTo(baseX - perp[0] * half, baseY - perp[1] * half);
+    ctx.closePath();
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = cell * 0.04;
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function hexToRgba(hex, alpha) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  }
+
+  function drawPortals(now, highlight) {
+    PORTAL_PAIRS.forEach(function (pair) {
+      var hot = !!highlight[pair.id];
+      pair.doors.forEach(function (door) {
+        var cx = px(door.at[0]), cy = py(door.at[1]);
+        var r = cell * 0.36;
+        ctx.save();
+        // expanding flash rings while an arrow crosses
+        portalFlashes.forEach(function (f) {
+          if (f.id !== pair.id || now < f.at) return;
+          var t = Math.min(1, (now - f.at) / 480);
+          ctx.strokeStyle = hexToRgba(pair.color, 0.5 * (1 - t));
+          ctx.lineWidth = Math.max(1.2, cell * 0.04);
+          ctx.beginPath();
+          ctx.arc(cx, cy, cell * (0.37 + 0.6 * t), 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.fillStyle = '#f4ecd9';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - cell * 0.04, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = pair.color;
+        ctx.lineWidth = cell * (hot ? 0.12 : 0.09);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+    });
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function markCell(gx, gy, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    var inset = cell * 0.06;
+    var x = pad + gx * cell + inset, y = pad + gy * cell + inset;
+    var s = cell - inset * 2;
+    ctx.fillStyle = 'rgba(192,86,74,.14)';
+    ctx.strokeStyle = '#c0564a';
+    ctx.lineWidth = Math.max(1.5, cell * 0.05);
+    roundRectPath(x, y, s, s, cell * 0.22);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function rayArrowhead(gx, gy, dir, color) {
+    var perp = [-dir[1], dir[0]];
+    var cx = px(gx), cy = py(gy);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx + dir[0] * cell * 0.17, cy + dir[1] * cell * 0.17);
+    ctx.lineTo(
+      cx - dir[0] * cell * 0.15 + perp[0] * cell * 0.13,
+      cy - dir[1] * cell * 0.15 + perp[1] * cell * 0.13
+    );
+    ctx.lineTo(
+      cx - dir[0] * cell * 0.15 - perp[0] * cell * 0.13,
+      cy - dir[1] * cell * 0.15 - perp[1] * cell * 0.13
+    );
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawRay(a, now) {
+    var blocker = blockerFor(a);
+    var head = a.cells[a.cells.length - 1];
+    var segments = [];
+    var current = {
+      dir: a.dir,
+      pts: [[head[0] + a.dir[0] * 0.62, head[1] + a.dir[1] * 0.62]]
+    };
+    a.path.points.forEach(function (p) {
+      if (p.s <= a.path.L) return;
+      if (p.jump) {
+        segments.push(current);
+        current = { dir: p.dir, pts: [[p.x, p.y]] };
+        return;
+      }
+      if (p.outside) {
+        current.pts.push([
+          Math.max(-0.5, Math.min(COLS - 0.5, p.x)),
+          Math.max(-0.5, Math.min(ROWS - 0.5, p.y))
+        ]);
+        return;
+      }
+      current.pts.push([p.x, p.y]);
+    });
+    segments.push(current);
+
+    var rayColor = 'rgba(91,143,201,.8)';
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // dashed door-to-door connectors
+    a.path.jumps.forEach(function (jump) {
+      ctx.strokeStyle = hexToRgba(jump.pair.color, 0.55);
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([7, 7]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -now / 30;
+      ctx.beginPath();
+      ctx.moveTo(px(jump.entry[0]), py(jump.entry[1]));
+      ctx.lineTo(px(jump.exit[0]), py(jump.exit[1]));
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // the ray itself, one straight segment per leg
+    ctx.strokeStyle = rayColor;
+    ctx.lineWidth = Math.max(2, cell * 0.07);
+    ctx.setLineDash([cell * 0.26, cell * 0.18]);
+    segments.forEach(function (seg) { traceSegment(seg.pts); ctx.stroke(); });
+    ctx.setLineDash([]);
+
+    // direction arrowheads on every leg
+    segments.forEach(function (seg) {
+      var start = seg.pts[0], end = seg.pts[seg.pts.length - 1];
+      var len = Math.hypot(end[0] - start[0], end[1] - start[1]);
+      rayArrowhead(end[0], end[1], seg.dir, rayColor);
+      if (len >= 2.8) {
+        rayArrowhead((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, seg.dir, rayColor);
+      }
+    });
+
+    ctx.restore();
+
+    if (blocker) markCell(blocker.x, blocker.y, 1);
+  }
+
+  function draw(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#f4ecd9';
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = 'rgba(122,90,58,.18)';
+    var r = Math.max(1.2, cell * 0.04);
+    for (var x = 0; x < COLS; x++) {
+      for (var y = 0; y < ROWS; y++) {
+        ctx.beginPath();
+        ctx.arc(px(x), py(y), r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    arrows.forEach(function (a) { drawArrow(a, now); });
+
+    var highlight = {};
+    if (rayIndex >= 0 && arrows[rayIndex] && arrows[rayIndex].status === 'alive') {
+      arrows[rayIndex].path.jumps.forEach(function (jump) {
+        highlight[jump.pair.id] = true;
+      });
+    }
+    if (blockerFlash && now < blockerFlash.until && blockerFlash.viaPortal) {
+      highlight[blockerFlash.viaPortal] = true;
+    }
+    portalFlashes = portalFlashes.filter(function (f) { return now < f.until; });
+    portalFlashes.forEach(function (f) { if (now >= f.at) highlight[f.id] = true; });
+
+    drawPortals(now, highlight);
+
+    if (rayIndex >= 0 && arrows[rayIndex] && arrows[rayIndex].status === 'alive') {
+      drawRay(arrows[rayIndex], now);
+    }
+    if (blockerFlash && now < blockerFlash.until) {
+      var remain = (blockerFlash.until - now) / 800;
+      markCell(blockerFlash.x, blockerFlash.y, Math.min(1, remain * 1.6));
+    }
+  }
+
+  var lastSecond = -1;
+  function loop(now) {
+    draw(now);
+    if (timer.started) {
+      var sec = Math.floor(elapsedMs() / 1000);
+      if (sec !== lastSecond) { lastSecond = sec; timerEl.textContent = fmt(elapsedMs()); }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- input ---------------- */
+  function distToSegment(pxx, pyy, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1;
+    var len2 = dx * dx + dy * dy;
+    var t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((pxx - x1) * dx + (pyy - y1) * dy) / len2));
+    var ex = x1 + dx * t - pxx, ey = y1 + dy * t - pyy;
+    return Math.hypot(ex, ey);
+  }
+  function hitArrow(clientX, clientY) {
+    var rect = canvas.getBoundingClientRect();
+    var mx = clientX - rect.left, my = clientY - rect.top;
+    var best = null, bestDist = cell * 0.55;
+    arrows.forEach(function (a) {
+      if (a.status !== 'alive') return;
+      for (var i = 0; i < a.cells.length - 1; i++) {
+        var d = distToSegment(mx, my,
+          px(a.cells[i][0]), py(a.cells[i][1]),
+          px(a.cells[i + 1][0]), py(a.cells[i + 1][1]));
+        if (d < bestDist) { bestDist = d; best = a; }
+      }
+      var head = a.cells[a.cells.length - 1];
+      var hd = Math.hypot(mx - px(head[0]) - a.dir[0] * cell * 0.3,
+                          my - py(head[1]) - a.dir[1] * cell * 0.3);
+      if (hd < bestDist) { bestDist = hd; best = a; }
+    });
+    return best;
+  }
+
+  var press = null;
+  canvas.addEventListener('pointerdown', function (e) {
+    unlockAudio();
+    if (gameOver) return;
+    e.preventDefault();
+    var a = hitArrow(e.clientX, e.clientY);
+    press = { arrow: a, x: e.clientX, y: e.clientY, longPressed: false, timerId: 0 };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (a) {
+      press.timerId = setTimeout(function () {
+        if (press && press.arrow === a) {
+          press.longPressed = true;
+          rayIndex = a.index;
+          if (navigator.vibrate) navigator.vibrate(8);
+        }
+      }, 330);
+    }
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!press || press.longPressed) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 16) {
+      clearTimeout(press.timerId);
+      press.arrow = null;
+    }
+  });
+  function endPress(e, cancelled) {
+    if (!press) return;
+    clearTimeout(press.timerId);
+    var wasLong = press.longPressed;
+    var a = press.arrow;
+    press = null;
+    rayIndex = -1;
+    if (!cancelled && !wasLong && a && !gameOver) tapArrow(a);
+  }
+  canvas.addEventListener('pointerup', function (e) { endPress(e, false); });
+  canvas.addEventListener('pointercancel', function (e) { endPress(e, true); });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  document.getElementById('btnRestart').addEventListener('click', function () { unlockAudio(); reset(); });
+  document.getElementById('btnAgain').addEventListener('click', function () { unlockAudio(); reset(); });
+  document.getElementById('btnHint').addEventListener('click', function () {
+    unlockAudio();
+    if (gameOver) return;
+    var mv = movableList();
+    if (!mv.length) return;
+    mv.sort(function (p, q) { return p.index - q.index; });
+    hintIndex = mv[0].index;
+    hintUntil = performance.now() + 1500;
+    tone(880, 0.14, 'sine', 0.08);
+  });
+  document.getElementById('btnHelp').addEventListener('click', function () {
+    pauseTimer();
+    document.getElementById('helpOverlay').hidden = false;
+  });
+  document.getElementById('btnCloseHelp').addEventListener('click', function () {
+    document.getElementById('helpOverlay').hidden = true;
+    resumeTimer();
+  });
+
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+
+  reset();
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

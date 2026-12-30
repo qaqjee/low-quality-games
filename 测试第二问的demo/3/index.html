@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>回环之门三</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f4ecd9;
+    color: #4b3220;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    overscroll-behavior: none;
+  }
+  .wrap { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: .02em; font-weight: 700; color: #4b3220; }
+  .rule-bar {
+    margin-top: 9px;
+    border: 1px solid rgba(122,90,58,.35);
+    background: transparent;
+    color: #4b3220;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 14.5px; font-weight: 600; text-align: center; line-height: 1.45;
+  }
+  .stats-row {
+    margin-top: 10px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; row-gap: 7px;
+  }
+  .hearts { display: inline-flex; align-items: center; gap: 3px; line-height: 1; }
+  .hearts svg { display: block; }
+  .stat { font-size: 15px; color: #8a7358; white-space: nowrap; }
+  .stat b { color: #4b3220; font-variant-numeric: tabular-nums; }
+  .spacer { flex: 1 0 100%; height: 0; }
+  .stats-row .btn { flex: 1; }
+  .btn {
+    appearance: none; border: 1px solid rgba(122,90,58,.5); background: transparent; color: #4b3220;
+    font-size: 15px; font-weight: 600; padding: 0 14px; min-height: 40px; min-width: 44px;
+    border-radius: 10px; cursor: pointer; font-family: inherit;
+  }
+  .btn:active { background: rgba(122,90,58,.12); }
+  .btn.primary { background: transparent; border: 1.5px solid rgba(122,90,58,.6); color: #4b3220; }
+  .legend {
+    margin-top: 9px; display: flex; align-items: center; gap: 9px; flex-wrap: nowrap;
+    font-size: 12.5px; color: #8a7358; white-space: nowrap;
+  }
+  .legend .item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend svg { display: block; width: 18px; height: 18px; }
+  .board-wrap {
+    position: relative; flex: 1; min-height: 0; margin-top: 10px;
+  }
+  canvas#board {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; border-radius: 14px;
+  }
+  .toast {
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%) translateY(-6px);
+    background: #fbf6e9; border: 1px solid rgba(122,90,58,.35); color: #4b3220;
+    font-size: 15px; font-weight: 600; padding: 8px 16px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    white-space: nowrap; max-width: 94%;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .praise {
+    position: absolute; left: 50%; top: 16%; transform: translate(-50%, -50%) scale(.6);
+    font-size: 40px; font-weight: 800; color: #7a5230; letter-spacing: .06em;
+    opacity: 0; pointer-events: none; white-space: nowrap;
+  }
+  .praise.pop { animation: praise-pop 1.15s ease-out forwards; }
+  @keyframes praise-pop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.55); }
+    18% { opacity: 1; transform: translate(-50%, -56%) scale(1.12); }
+    32% { transform: translate(-50%, -60%) scale(1); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -78%) scale(1); }
+  }
+  .foot {
+    margin-top: 9px; text-align: center; font-size: 13px; color: #8a7358;
+  }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(75,50,32,.32);
+    display: none; align-items: center; justify-content: center; z-index: 20;
+    padding: 18px;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: #fbf6e9; border: 1px solid rgba(122,90,58,.35); border-radius: 16px;
+    max-width: 440px; width: 100%; max-height: 88dvh; overflow-y: auto;
+    padding: 20px 20px 18px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 21px; color: #4b3220; }
+  .card p { margin: 8px 0; font-size: 15px; line-height: 1.65; color: #4b3220; }
+  .card .big { font-size: 30px; font-weight: 800; text-align: center; margin: 4px 0 2px; color: #4b3220; }
+  .card .sub { text-align: center; color: #8a7358; }
+  .card .actions { display: flex; gap: 10px; margin-top: 16px; }
+  .card .actions .btn { flex: 1; min-height: 46px; font-size: 16px; }
+  .how { display: flex; gap: 12px; align-items: center; margin: 14px 0; }
+  .how svg { flex: none; background: #f4ecd9; border: 1px solid rgba(122,90,58,.35); border-radius: 10px; }
+  .how p { margin: 0; }
+  .how b { color: #4b3220; }
+  @media (prefers-reduced-motion: reduce) {
+    .praise.pop { animation: none; opacity: 0; }
+    .toast { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title-row">
+    <h1>回环之门三</h1>
+  </div>
+  <div class="rule-bar">碰到斜线反弹转弯；进传送门从同色门同方向出来；箭头碰到自己也算被挡</div>
+  <div class="stats-row">
+    <span class="hearts" id="hearts" aria-label="剩余生命"></span>
+    <span class="stat">剩余 <b id="remain">36</b> 支</span>
+    <span class="stat" id="timer">00:00</span>
+    <span class="spacer"></span>
+    <button class="btn" id="btn-hint" type="button">提示</button>
+    <button class="btn" id="btn-fit" type="button">全图</button>
+    <button class="btn" id="btn-restart" type="button">重开</button>
+    <button class="btn" id="btn-mute" type="button">静音</button>
+    <button class="btn" id="btn-help" type="button">说明</button>
+  </div>
+  <div class="legend">
+    <span class="item">
+      <svg width="22" height="22" viewBox="0 0 22 22"><line x1="4" y1="18" x2="18" y2="4" stroke="#a67c3d" stroke-width="2.5" stroke-linecap="round"/></svg>
+      赭色 / 镜反弹
+    </span>
+    <span class="item">
+      <svg width="22" height="22" viewBox="0 0 22 22"><line x1="4" y1="4" x2="18" y2="18" stroke="#7d6a8a" stroke-width="2.5" stroke-linecap="round"/></svg>
+      灰紫 \ 镜反弹
+    </span>
+    <span class="item">
+      <svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7" fill="none" stroke="#8b6bb8" stroke-width="2.5"/></svg>
+      传送门同色一对
+    </span>
+  </div>
+  <div class="board-wrap" id="board-wrap">
+    <canvas id="board"></canvas>
+    <div class="toast" id="toast"></div>
+    <div class="praise" id="praise"></div>
+  </div>
+  <div class="foot">短按拆箭头 · 长按看完整路线 · 双指缩放、拖动移图</div>
+</div>
+
+<div class="overlay" id="help-overlay" role="dialog" aria-modal="true" aria-label="玩法说明">
+  <div class="card">
+    <h2>怎么玩</h2>
+    <p>点一支箭头，它会沿箭头头的方向滑出棋盘。路线被挡住就扣 1 滴水，一共 3 滴；把 36 支箭头全部拆完就通关。</p>
+    <div class="how">
+      <svg width="104" height="64" viewBox="0 0 104 64">
+        <line x1="10" y1="44" x2="48" y2="44" stroke="#4b3220" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="50,39 61,44 50,49" fill="#4b3220"/>
+        <line x1="66" y1="56" x2="90" y2="32" stroke="#a67c3d" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="78" y1="40" x2="78" y2="16" stroke="#4b3220" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"/>
+        <polygon points="73,15 78,5 83,15" fill="#4b3220"/>
+      </svg>
+      <p><b>斜线会反弹。</b>赭色 / 镜、灰紫 \ 镜都是镜子：箭头碰到斜线就转弯 90°，像光照到镜子上。反弹之后再碰到别的箭头，照样算被挡。</p>
+    </div>
+    <div class="how">
+      <svg width="104" height="64" viewBox="0 0 104 64">
+        <line x1="6" y1="20" x2="30" y2="20" stroke="#4b3220" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="32,15 43,20 32,25" fill="#4b3220"/>
+        <circle cx="56" cy="20" r="10" fill="none" stroke="#8b6bb8" stroke-width="3.5"/>
+        <circle cx="56" cy="48" r="10" fill="none" stroke="#8b6bb8" stroke-width="3.5"/>
+        <line x1="56" y1="32" x2="56" y2="36" stroke="#8b6bb8" stroke-width="2" stroke-dasharray="3 3"/>
+        <line x1="68" y1="48" x2="88" y2="48" stroke="#4b3220" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"/>
+        <polygon points="90,43 100,48 90,53" fill="#4b3220"/>
+      </svg>
+      <p><b>传送门同色一对。</b>从任何方向进入一个圆环，立刻从同色的另一个圆环出来，方向不变，继续往前走。门是穿不过去的，只能传送。</p>
+    </div>
+    <div class="how">
+      <svg width="104" height="64" viewBox="0 0 104 64">
+        <path d="M20 54 L20 14 L52 14 L52 44 L34 44" fill="none" stroke="#4b3220" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="27,44 38,39 38,49" fill="#4b3220" transform="rotate(180 33 44)"/>
+        <line x1="14" y1="30" x2="30" y2="46" stroke="#c0564a" stroke-width="3" stroke-linecap="round"/>
+        <line x1="30" y1="30" x2="14" y2="46" stroke="#c0564a" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <p><b>碰到自己也算被挡。</b>箭头的路线（包括反弹、穿门之后）只要碰到它自己的身体，就滑不出去，点它会扣一滴。</p>
+    </div>
+    <p>拿不准就<b>长按</b>一支箭头：会画出完整路线，在哪反弹、穿几次门、被什么挡住都标出来，长按不扣水滴。棋盘可以双指缩放、拖动，点「全图」恢复。</p>
+    <div class="actions">
+      <button class="btn primary" id="btn-help-close" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="end-overlay" role="dialog" aria-modal="true" aria-label="结算">
+  <div class="card">
+    <div class="big" id="end-title">通关！</div>
+    <p class="sub" id="end-sub"></p>
+    <div class="actions">
+      <button class="btn primary" id="btn-again" type="button">再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 关卡数据（求解器生成，arrows 按解法顺序，尾 -> 头） ---------- */
+  var LEVEL = {"board":[18,24],"portals":[[[2,5],[15,18]],[[15,4],[2,19]],[[8,2],[9,21]],[[3,12],[14,11]],[[9,8],[8,16]]],"mirrors":[{"cell":[15,6],"kind":"\\"},{"cell":[9,17],"kind":"/"},{"cell":[1,10],"kind":"/"},{"cell":[7,7],"kind":"\\"},{"cell":[11,18],"kind":"\\"},{"cell":[9,6],"kind":"/"},{"cell":[14,21],"kind":"\\"},{"cell":[3,17],"kind":"\\"},{"cell":[13,10],"kind":"/"},{"cell":[4,10],"kind":"/"}],"arrows":[[[3,23],[2,23],[2,22],[1,22],[1,23],[0,23]],[[13,1],[13,2],[13,3],[12,3],[11,3],[11,2],[10,2],[10,1],[9,1],[9,0]],[[17,9],[17,8],[17,7],[17,6],[16,6],[16,5],[17,5]],[[3,20],[4,20],[4,21],[5,21],[5,22],[6,22],[6,21],[6,20],[7,20],[7,21]],[[4,23],[4,22],[3,22],[3,21],[2,21],[2,20],[1,20],[1,21],[0,21]],[[0,5],[0,4],[1,4],[1,5],[1,6],[0,6],[0,7],[1,7],[1,8]],[[13,20],[14,20],[15,20],[15,19],[16,19],[17,19],[17,18],[16,18]],[[1,19],[0,19],[0,18],[1,18],[1,17],[2,17],[2,18]],[[17,12],[17,11],[17,10],[16,10],[16,9],[15,9],[15,8],[15,7],[16,7]],[[16,22],[16,23],[15,23],[14,23],[14,22],[15,22],[15,21],[16,21],[16,20],[17,20]],[[13,23],[13,22],[12,22],[11,22],[11,21],[12,21],[13,21]],[[3,7],[3,8],[2,8],[2,9],[2,10],[2,11],[1,11],[1,12],[0,12]],[[16,15],[17,15],[17,14],[17,13],[16,13],[16,12],[16,11],[15,11]],[[6,0],[6,1],[5,1],[5,2],[6,2],[7,2]],[[7,6],[8,6],[8,5],[7,5],[6,5],[6,4],[5,4],[5,3]],[[16,14],[15,14],[15,13],[15,12],[14,12],[13,12],[13,11]],[[3,14],[3,13],[4,13],[4,12],[5,12],[5,11],[4,11],[3,11]],[[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[4,2]],[[2,6],[3,6],[3,5],[3,4],[2,4],[2,3],[1,3],[0,3],[0,2],[1,2]],[[9,14],[9,15],[10,15],[11,15],[12,15],[12,14],[13,14],[14,14],[14,13]],[[9,12],[9,13],[10,13],[10,14],[11,14],[11,13],[12,13]],[[8,13],[8,12],[7,12],[6,12],[6,13],[7,13],[7,14],[8,14]],[[9,9],[8,9],[8,10],[9,10],[9,11],[10,11],[11,11],[12,11]],[[8,7],[8,8],[7,8],[7,9],[7,10],[6,10],[6,11],[7,11],[8,11]],[[9,20],[8,20],[8,21],[8,22],[9,22],[9,23],[10,23],[11,23]],[[10,16],[11,16],[11,17],[12,17],[12,18],[12,19],[11,19],[11,20],[12,20]],[[16,17],[17,17],[17,16],[16,16],[15,16],[15,15],[14,15],[13,15],[13,16],[12,16]],[[14,19],[14,18],[13,18],[13,17],[14,17],[14,16]],[[7,19],[6,19],[6,18],[7,18],[8,18],[8,19],[9,19],[9,18],[10,18]],[[11,5],[10,5],[10,4],[10,3],[9,3],[9,4],[8,4],[8,3]],[[5,20],[5,19],[4,19],[4,18],[5,18],[5,17],[6,17],[7,17],[8,17]],[[0,14],[0,13],[1,13],[1,14],[2,14],[2,15],[3,15],[3,16]],[[11,10],[10,10],[10,9],[11,9],[11,8],[12,8],[13,8],[14,8],[14,9]],[[12,4],[12,5],[13,5],[14,5],[14,6],[14,7]],[[17,2],[16,2],[16,3],[15,3],[15,2],[14,2],[14,3],[14,4]],[[17,0],[16,0],[16,1],[15,1],[15,0],[14,0],[14,1]]]};
+  var W = LEVEL.board[0], H = LEVEL.board[1];
+  var PORTAL_COLORS = ['#8b6bb8', '#4f8f8a', '#c47a4a', '#7a9a5b', '#b96a7a', '#6a7fa8']; // 灰紫 灰青 陶土橙 鼠尾草绿 灰玫瑰 灰蓝
+  var ARROW_COLORS = ['#4b3220'];
+  function arrowColor(i) { return ARROW_COLORS[(i * 5) % ARROW_COLORS.length]; }
+
+  var portalMap = {}; // "x,y" -> {pair:[x,y], ci}
+  LEVEL.portals.forEach(function (pair, ci) {
+    portalMap[pair[0][0] + ',' + pair[0][1]] = { pair: pair[1], ci: ci, cell: pair[0] };
+    portalMap[pair[1][0] + ',' + pair[1][1]] = { pair: pair[0], ci: ci, cell: pair[1] };
+  });
+  var mirrorMap = {}; // "x,y" -> kind
+  LEVEL.mirrors.forEach(function (m) { mirrorMap[m.cell[0] + ',' + m.cell[1]] = m.kind; });
+
+  /* ---------- 射线逻辑（判定 / 长按预览 / 提示 / 滑出动画共用） ---------- */
+  function reflect(kind, dx, dy) {
+    // / 镜：右->上、上->右、左->下、下->左；\ 镜：右->下、下->右、左->上、上->左
+    return kind === '/' ? [-dy, -dx] : [dy, dx];
+  }
+  // body: 尾->头格子数组；occ: {"x,y": ownerId}；selfId: 自己的 id（无占用测试时传 null 且 occ 为空）
+  function traceCore(body, occ, selfId) {
+    var head = body[body.length - 1], neck = body[body.length - 2];
+    var dx = head[0] - neck[0], dy = head[1] - neck[1];
+    var x = head[0], y = head[1];
+    var segments = [[[x + 0.5, y + 0.5]]];       // 预览折线（格心坐标），传送处断开
+    var steps = [];                              // 滑出轨道节点 {x,y,portalIn?,pair?,mirror?}
+    var events = [];                             // {type:'portal'|'mirror', cell, pair, ci, kind, stepIndex}
+    var seen = {};
+    seen[x + ',' + y + ',' + dx + ',' + dy] = true;
+    var portals = 0, mirrors = 0;
+    function blocked(reason, cell) {
+      segments[segments.length - 1].push([cell[0] + 0.5, cell[1] + 0.5]);
+      return { clear: false, reason: reason, blockedCell: cell, segments: segments,
+               steps: steps, events: events, portals: portals, mirrors: mirrors };
+    }
+    for (var guard = 0; guard < 4000; guard++) {
+      var nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) {
+        segments[segments.length - 1].push([x + 0.5 + dx * 0.85, y + 0.5 + dy * 0.85]);
+        return { clear: true, reason: null, blockedCell: null, segments: segments,
+                 steps: steps, events: events, portals: portals, mirrors: mirrors,
+                 exitDir: [dx, dy], exitFrom: [x, y] };
+      }
+      var key = nx + ',' + ny;
+      if (portalMap[key]) {
+        // 任何方向进入传送门格：立刻传送到同色配对门、同方向出来，绝不直穿
+        var p = portalMap[key];
+        portals++;
+        segments[segments.length - 1].push([nx + 0.5, ny + 0.5]);
+        steps.push({ x: nx + 0.5, y: ny + 0.5, portalIn: true, ci: p.ci });
+        events.push({ type: 'portal', cell: [nx, ny], pair: p.pair, ci: p.ci, stepIndex: steps.length - 1 });
+        x = p.pair[0]; y = p.pair[1];
+        segments.push([[x + 0.5, y + 0.5]]);
+        steps.push({ x: x + 0.5, y: y + 0.5, portalOut: true, ci: p.ci, jump: true });
+      } else if (mirrorMap[key]) {
+        var kind = mirrorMap[key];
+        mirrors++;
+        x = nx; y = ny;
+        var r = reflect(kind, dx, dy); dx = r[0]; dy = r[1];
+        segments[segments.length - 1].push([x + 0.5, y + 0.5]);
+        steps.push({ x: x + 0.5, y: y + 0.5, mirror: kind });
+        events.push({ type: 'mirror', cell: [x, y], kind: kind, stepIndex: steps.length - 1 });
+      } else if (occ[key] !== undefined) {
+        var owner = occ[key];
+        if (owner === selfId) {
+          var isHead = nx === head[0] && ny === head[1];
+          var isNeck = nx === neck[0] && ny === neck[1];
+          if (isHead || isNeck) {
+            x = nx; y = ny;
+            segments[segments.length - 1].push([x + 0.5, y + 0.5]);
+            steps.push({ x: x + 0.5, y: y + 0.5 });
+          } else {
+            return blocked('self', [nx, ny]); // 碰到自己身体 = 被挡
+          }
+        } else {
+          return blocked('other', [nx, ny]);
+        }
+      } else {
+        x = nx; y = ny;
+        segments[segments.length - 1].push([x + 0.5, y + 0.5]);
+        steps.push({ x: x + 0.5, y: y + 0.5 });
+      }
+      var st = x + ',' + y + ',' + dx + ',' + dy;
+      if (seen[st]) return blocked('loop', [x, y]);
+      seen[st] = true;
+    }
+    return blocked('loop', [x, y]);
+  }
+  function occupancy() {
+    var occ = {};
+    alive.forEach(function (i) {
+      LEVEL.arrows[i].forEach(function (c) { occ[c[0] + ',' + c[1]] = i; });
+    });
+    return occ;
+  }
+  function traceArrow(i) { return traceCore(LEVEL.arrows[i], occupancy(), i); }
+  function movableList() {
+    var occ = occupancy(), out = [];
+    alive.forEach(function (i) { if (traceCore(LEVEL.arrows[i], occ, i).clear) out.push(i); });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  /* ---------- 状态 ---------- */
+  var alive, hearts, combo, removed, over, won, startedAt, elapsedBase, timerId;
+  var anim = null;        // 滑出动画
+  var shake = null;       // 点错抖动 {idx, t0}
+  var preview = null;     // 长按预览 {idx, trace}
+  var hintIdx = null;
+  var flashes = [];       // 门/镜闪光 {type, cell, ci, kind, t0}
+  var blockedMark = null; // {cell, reason, until}
+  var muted = false;
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resetGame() {
+    alive = new Set(LEVEL.arrows.map(function (_, i) { return i; }));
+    hearts = 3; combo = 0; removed = 0; over = false; won = false;
+    startedAt = null; elapsedBase = 0;
+    anim = null; shake = null; preview = null; hintIdx = null; flashes = []; blockedMark = null;
+    document.getElementById('end-overlay').classList.remove('show');
+    updateStats(); drawTimer();
+  }
+
+  /* ---------- 音效（WebAudio 合成） ---------- */
+  var audioCtx = null, masterGain = null;
+  function ensureAudio() {
+    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.5;
+    masterGain.connect(audioCtx.destination);
+  }
+  function tone(freq, dur, type, vol, slideTo, delay) {
+    if (!audioCtx || muted) return;
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.2, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+  function sndSuccess(c) {
+    var f = PENTA[Math.min(c, PENTA.length - 1)];
+    tone(f, 0.22, 'triangle', 0.28);
+    tone(f * 2, 0.14, 'sine', 0.08);
+  }
+  function sndPortal() { tone(620, 0.2, 'sine', 0.16, 1240); }
+  function sndMirror() { tone(1560, 0.09, 'square', 0.045); tone(2093, 0.07, 'sine', 0.06); }
+  function sndBlocked() { tone(130, 0.22, 'sine', 0.3, 82); }
+  function sndWin() { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, 0.35, 'triangle', 0.24, null, i * 0.11); }); }
+  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  /* ---------- DOM / 画布 ---------- */
+  var wrap = document.getElementById('board-wrap');
+  var canvas = document.getElementById('board');
+  var ctx = canvas.getContext('2d');
+  var toastEl = document.getElementById('toast');
+  var praiseEl = document.getElementById('praise');
+  var toastTimer = null;
+  function toast(msg, sticky) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (!sticky) toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1700);
+  }
+  function hideToast() {
+    toastEl.classList.remove('show');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  }
+  var PRAISES = { 4: '漂亮！', 8: '鹰眼！', 12: '势如破竹！', 16: '无懈可击！', 20: '神乎其技！', 24: '鹰眼！', 28: '势如破竹！', 32: '无懈可击！' };
+  function praise(c) {
+    var word = PRAISES[c];
+    if (!word) return;
+    praiseEl.textContent = word;
+    praiseEl.classList.remove('pop');
+    void praiseEl.offsetWidth;
+    praiseEl.classList.add('pop');
+  }
+
+  function updateStats() {
+    var h = '';
+    for (var i = 0; i < 3; i++) h += '<svg width="15" height="19" viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2 C12 2 4.5 12 4.5 18.5 a7.5 7.5 0 0 0 15 0 C19.5 12 12 2 12 2 Z" fill="' + (i < hearts ? '#35a2e8' : '#d8cdb4') + '"/></svg>';
+    document.getElementById('hearts').innerHTML = h;
+    document.getElementById('remain').textContent = alive.size;
+  }
+  function fmtTime(ms) {
+    var s = Math.floor(ms / 1000);
+    var m = Math.floor(s / 60); s = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function drawTimer() {
+    var ms = elapsedBase + (startedAt ? Date.now() - startedAt : 0);
+    document.getElementById('timer').textContent = fmtTime(ms);
+  }
+  timerId = setInterval(drawTimer, 500);
+
+  /* ---------- 视图（缩放/平移） ---------- */
+  var view = { scale: 20, ox: 0, oy: 0, fitScale: 20, isFit: true };
+  var cw = 0, ch = 0, dpr = 1;
+  function fitView() {
+    view.fitScale = Math.min(cw / W, ch / H);
+    view.scale = view.fitScale;
+    view.ox = (cw - W * view.scale) / 2;
+    view.oy = (ch - H * view.scale) / 2;
+    view.isFit = true;
+  }
+  function clampView() {
+    var minS = view.fitScale * 0.92, maxS = view.fitScale * 4.5;
+    view.scale = Math.max(minS, Math.min(maxS, view.scale));
+    var bw = W * view.scale, bh = H * view.scale;
+    var mx = Math.max(30, cw * 0.35), my = Math.max(30, ch * 0.35);
+    view.ox = Math.max(cw - bw - mx, Math.min(mx, view.ox));
+    view.oy = Math.max(ch - bh - my, Math.min(my, view.oy));
+    if (bw <= cw) view.ox = (cw - bw) / 2;
+    if (bh <= ch) view.oy = (ch - bh) / 2;
+  }
+  function resize() {
+    var rect = wrap.getBoundingClientRect();
+    dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    cw = Math.max(50, rect.width); ch = Math.max(50, rect.height);
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    if (view.isFit || !view.scale) fitView(); else clampView();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+  window.addEventListener('resize', resize);
+
+  /* ---------- 绘制 ---------- */
+  function bx(x) { return view.ox + x * view.scale; }
+  function by(y) { return view.oy + y * view.scale; }
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function strokePolyline(pts, widthCells, color) {
+    if (pts.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(bx(pts[0][0]), by(pts[0][1]));
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(bx(pts[i][0]), by(pts[i][1]));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = widthCells * view.scale;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+  function drawArrowhead(hx, hy, dx, dy, color) {
+    var s = view.scale;
+    var px = -dy, py = dx;
+    var tipX = bx(hx) + dx * 0.30 * s, tipY = by(hy) + dy * 0.30 * s;
+    var baseX = bx(hx) - dx * 0.14 * s, baseY = by(hy) - dy * 0.14 * s;
+    var half = 0.15 * s;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(baseX + px * half, baseY + py * half);
+    ctx.lineTo(baseX - px * half, baseY - py * half);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  function drawArrowBody(pts, color, headDir) {
+    strokePolyline(pts, 0.16, color);
+    var head = pts[pts.length - 1];
+    drawArrowhead(head[0], head[1], headDir[0], headDir[1], color);
+  }
+  function bodyPoints(body) {
+    return body.map(function (c) { return [c[0] + 0.5, c[1] + 0.5]; });
+  }
+  function headDirOf(body) {
+    var head = body[body.length - 1], neck = body[body.length - 2];
+    return [head[0] - neck[0], head[1] - neck[1]];
+  }
+
+  function draw(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    // 棋盘底
+    var x0 = bx(0), y0 = by(0), bw = W * view.scale, bh = H * view.scale;
+    roundRect(x0, y0, bw, bh, 14);
+    ctx.fillStyle = '#f4ecd9'; ctx.fill();
+    ctx.save();
+    roundRect(x0, y0, bw, bh, 14);
+    ctx.clip();
+    // 格点
+    ctx.fillStyle = 'rgba(122,90,58,.18)';
+    var dotR = Math.max(0.8, view.scale * 0.035);
+    for (var gx = 0; gx < W; gx++) for (var gy = 0; gy < H; gy++) {
+      ctx.beginPath();
+      ctx.arc(bx(gx + 0.5), by(gy + 0.5), dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 传送门：同色细圈，里面啥都没有
+    LEVEL.portals.forEach(function (pair, ci) {
+      pair.forEach(function (cell) {
+        var cx = bx(cell[0] + 0.5), cy = by(cell[1] + 0.5);
+        var flash = flashes.some(function (f) { return f.type === 'portal' && f.ci === ci && now - f.t0 < 420; });
+        ctx.beginPath();
+        ctx.arc(cx, cy, view.scale * 0.36, 0, Math.PI * 2);
+        ctx.strokeStyle = PORTAL_COLORS[ci];
+        ctx.lineWidth = view.scale * 0.09;
+        ctx.stroke();
+        if (flash) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, view.scale * 0.47, 0, Math.PI * 2);
+          ctx.strokeStyle = PORTAL_COLORS[ci];
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = Math.max(1.2, view.scale * 0.04);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      });
+    });
+    // 反弹镜：细斜线
+    LEVEL.mirrors.forEach(function (m) {
+      var cx = m.cell[0], cy = m.cell[1];
+      var flash = flashes.some(function (f) {
+        return f.type === 'mirror' && f.cell[0] === cx && f.cell[1] === cy && now - f.t0 < 380;
+      });
+      var color = m.kind === '/' ? '#a67c3d' : '#7d6a8a';
+      ctx.beginPath();
+      if (m.kind === '/') {
+        ctx.moveTo(bx(cx + 0.18), by(cy + 0.82));
+        ctx.lineTo(bx(cx + 0.82), by(cy + 0.18));
+      } else {
+        ctx.moveTo(bx(cx + 0.18), by(cy + 0.18));
+        ctx.lineTo(bx(cx + 0.82), by(cy + 0.82));
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = view.scale * (flash ? 0.13 : 0.09);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    });
+    // 长按预览射线
+    if (preview) drawPreview(now);
+    // 箭头
+    alive.forEach(function (i) {
+      if (anim && anim.idx === i) return; // 动画中的单独画
+      var body = LEVEL.arrows[i];
+      var pts = bodyPoints(body);
+      if (shake && shake.idx === i) {
+        var t = (now - shake.t0) / 380;
+        if (t < 1) {
+          var off = Math.sin(t * Math.PI * 5) * (1 - t) * 0.09;
+          var d = headDirOf(body);
+          pts = pts.map(function (p) { return [p[0] - d[1] * off, p[1] + d[0] * off]; });
+        }
+      }
+      var color = arrowColor(i);
+      if (preview && preview.idx === i) color = '#5b8fc9';
+      drawArrowBody(pts, color, headDirOf(body));
+    });
+    // 滑出动画中的箭头（多段身体同屏，传送处断开）
+    if (anim) drawAnim(now);
+    // 提示圈
+    if (hintIdx !== null && alive.has(hintIdx) && !(anim && anim.idx === hintIdx)) {
+      var hb = LEVEL.arrows[hintIdx];
+      var head = hb[hb.length - 1];
+      var rr = view.scale * (0.62 + (reducedMotion ? 0 : Math.sin(now / 240) * 0.07));
+      ctx.beginPath();
+      ctx.arc(bx(head[0] + 0.5), by(head[1] + 0.5), rr, 0, Math.PI * 2);
+      ctx.strokeStyle = '#5b8fc9';
+      ctx.lineWidth = Math.max(2, view.scale * 0.07);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx(head[0] + 0.5), by(head[1] + 0.5), rr + view.scale * 0.14, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(91,143,201,.45)';
+      ctx.lineWidth = Math.max(1.5, view.scale * 0.05);
+      ctx.stroke();
+    }
+    // 挡路格红标
+    if (blockedMark && now < blockedMark.until) {
+      var bc = blockedMark.cell;
+      ctx.beginPath();
+      ctx.arc(bx(bc[0] + 0.5), by(bc[1] + 0.5), view.scale * 0.44, 0, Math.PI * 2);
+      ctx.strokeStyle = '#c0564a';
+      ctx.lineWidth = Math.max(2, view.scale * 0.08);
+      ctx.stroke();
+      var a = view.scale * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(bx(bc[0] + 0.5) - a, by(bc[1] + 0.5) - a);
+      ctx.lineTo(bx(bc[0] + 0.5) + a, by(bc[1] + 0.5) + a);
+      ctx.moveTo(bx(bc[0] + 0.5) + a, by(bc[1] + 0.5) - a);
+      ctx.lineTo(bx(bc[0] + 0.5) - a, by(bc[1] + 0.5) + a);
+      ctx.stroke();
+    }
+    ctx.restore();
+    roundRect(x0, y0, bw, bh, 14);
+    ctx.strokeStyle = 'rgba(122,90,58,.35)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    flashes = flashes.filter(function (f) { return now - f.t0 < 500; });
+  }
+
+  function drawPreview(now) {
+    var tr = preview.trace;
+    // 虚线连同色门
+    tr.events.forEach(function (ev) {
+      if (ev.type !== 'portal') return;
+      ctx.save();
+      ctx.setLineDash([view.scale * 0.22, view.scale * 0.18]);
+      ctx.beginPath();
+      ctx.moveTo(bx(ev.cell[0] + 0.5), by(ev.cell[1] + 0.5));
+      ctx.lineTo(bx(ev.pair[0] + 0.5), by(ev.pair[1] + 0.5));
+      ctx.strokeStyle = PORTAL_COLORS[ev.ci];
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = Math.max(1.5, view.scale * 0.055);
+      ctx.stroke();
+      ctx.restore();
+    });
+    // 射线
+    tr.segments.forEach(function (seg) {
+      if (seg.length < 2) return;
+      ctx.save();
+      ctx.setLineDash([view.scale * 0.3, view.scale * 0.2]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -(now / 28) % (view.scale * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(bx(seg[0][0]), by(seg[0][1]));
+      for (var i = 1; i < seg.length; i++) ctx.lineTo(bx(seg[i][0]), by(seg[i][1]));
+      ctx.strokeStyle = tr.clear ? 'rgba(91,143,201,.85)' : 'rgba(192,86,74,.9)';
+      ctx.lineWidth = Math.max(2, view.scale * 0.11);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    });
+    // 反弹转折标记
+    tr.events.forEach(function (ev) {
+      if (ev.type !== 'mirror') return;
+      var cx = bx(ev.cell[0] + 0.5), cy = by(ev.cell[1] + 0.5), r = view.scale * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.strokeStyle = ev.kind === '/' ? '#a67c3d' : '#7d6a8a';
+      ctx.lineWidth = Math.max(1.5, view.scale * 0.055);
+      ctx.stroke();
+    });
+    // 挡路格
+    if (!tr.clear && tr.blockedCell) {
+      var bc = tr.blockedCell;
+      ctx.beginPath();
+      ctx.arc(bx(bc[0] + 0.5), by(bc[1] + 0.5), view.scale * 0.46, 0, Math.PI * 2);
+      ctx.strokeStyle = '#c0564a';
+      ctx.lineWidth = Math.max(2, view.scale * 0.08);
+      ctx.stroke();
+    }
+  }
+
+  /* ---------- 滑出动画轨道 ---------- */
+  function buildTrack(idx, tr) {
+    var body = LEVEL.arrows[idx];
+    var nodes = body.map(function (c) { return { x: c[0] + 0.5, y: c[1] + 0.5 }; });
+    tr.steps.forEach(function (s) { nodes.push({ x: s.x, y: s.y, jump: !!s.jump }); });
+    // 出口延长，让尾巴完整滑出棋盘
+    var last = nodes[nodes.length - 1];
+    var ext = body.length + 2;
+    nodes.push({ x: last.x + tr.exitDir[0] * ext, y: last.y + tr.exitDir[1] * ext });
+    var arc = 0;
+    nodes.forEach(function (n, i) {
+      if (i > 0 && !n.jump) {
+        var p = nodes[i - 1];
+        arc += Math.hypot(n.x - p.x, n.y - p.y);
+      }
+      n.arc = arc;
+    });
+    // 事件对应的轨道弧长（箭头头到达时触发闪光/音效）
+    var bodyArc = body.length - 1;
+    var evArcs = tr.events.map(function (ev) {
+      return { type: ev.type, cell: ev.cell, pair: ev.pair, ci: ev.ci, kind: ev.kind,
+               s: nodes[body.length + ev.stepIndex].arc - bodyArc, fired: false };
+    });
+    return { nodes: nodes, bodyArc: bodyArc, totalArc: arc, evArcs: evArcs,
+             sMax: arc - bodyArc - 0.4 };
+  }
+  function pointAtArc(nodes, a) {
+    if (a <= 0) return { x: nodes[0].x, y: nodes[0].y, dx: 1, dy: 0 };
+    for (var i = 1; i < nodes.length; i++) {
+      var p = nodes[i - 1], n = nodes[i];
+      if (a <= n.arc || i === nodes.length - 1) {
+        var len = n.arc - p.arc;
+        if (len <= 0) continue;
+        var t = Math.max(0, Math.min(1, (a - p.arc) / len));
+        return { x: p.x + (n.x - p.x) * t, y: p.y + (n.y - p.y) * t,
+                 dx: (n.x - p.x) / len, dy: (n.y - p.y) / len };
+      }
+    }
+    var last = nodes[nodes.length - 1];
+    return { x: last.x, y: last.y, dx: 1, dy: 0 };
+  }
+  function drawAnim(now) {
+    var a = anim;
+    var body = LEVEL.arrows[a.idx];
+    if (a.phase === 'green') {
+      drawArrowBody(bodyPoints(body), '#5b8fc9', headDirOf(body));
+      return;
+    }
+    var t = Math.min(1, (now - a.t0) / a.dur);
+    var eased = t * t * (3 - 2 * t);
+    var s = eased * a.track.sMax;
+    a.curS = s;
+    // 采样身体，多段渲染（传送跳跃处断开）
+    var samples = [];
+    var stepArc = 0.07;
+    for (var arcPos = s; arcPos <= s + a.track.bodyArc + 0.001; arcPos += stepArc) {
+      samples.push(pointAtArc(a.track.nodes, arcPos));
+    }
+    samples.push(pointAtArc(a.track.nodes, s + a.track.bodyArc));
+    var groups = [[samples[0]]];
+    for (var i = 1; i < samples.length; i++) {
+      var prev = samples[i - 1], cur = samples[i];
+      if (Math.hypot(cur.x - prev.x, cur.y - prev.y) > 1.6) groups.push([]);
+      groups[groups.length - 1].push(cur);
+    }
+    groups.forEach(function (g) {
+      if (g.length < 2) return;
+      var pts = g.map(function (p) { return [p.x, p.y]; });
+      strokePolyline(pts, 0.16, '#5b8fc9');
+    });
+    var headP = samples[samples.length - 1];
+    drawArrowhead(headP.x, headP.y, headP.dx, headP.dy, '#5b8fc9');
+  }
+
+  /* ---------- 游戏动作 ---------- */
+  function startTimerIfNeeded() {
+    if (!startedAt && !over) startedAt = Date.now();
+  }
+  function finishSlide() {
+    var idx = anim.idx;
+    anim = null;
+    alive.delete(idx);
+    removed++;
+    combo++;
+    if (hintIdx === idx) hintIdx = null;
+    sndSuccess(combo - 1);
+    praise(combo);
+    updateStats();
+    if (alive.size === 0) {
+      over = true; won = true;
+      elapsedBase += startedAt ? Date.now() - startedAt : 0;
+      startedAt = null;
+      drawTimer();
+      sndWin();
+      vibrate([12, 40, 12]);
+      showEnd(true);
+    }
+  }
+  function showEnd(isWin) {
+    document.getElementById('end-title').textContent = isWin ? '通关！' : '水滴用完了';
+    document.getElementById('end-sub').textContent = isWin
+      ? '36 支箭头全部拆完 · 用时 ' + fmtTime(elapsedBase) + ' · 还剩 ' + hearts + ' 滴'
+      : '还剩 ' + alive.size + ' 支箭头 · 用时 ' + fmtTime(elapsedBase) + '，再试一次吧';
+    document.getElementById('end-overlay').classList.add('show');
+  }
+  // 点一支箭头（真实点按与测试共用入口）
+  function tapArrow(idx, opts) {
+    opts = opts || {};
+    if (over || anim || !alive.has(idx)) return { ok: false, reason: 'busy' };
+    ensureAudio();
+    startTimerIfNeeded();
+    var tr = traceArrow(idx);
+    if (!tr.clear) {
+      hearts--;
+      combo = 0;
+      shake = { idx: idx, t0: performance.now() };
+      blockedMark = { cell: tr.blockedCell, reason: tr.reason, until: performance.now() + 900 };
+      sndBlocked();
+      vibrate(38);
+      toast(tr.reason === 'self' ? '会碰到自己，滑不出去' :
+            tr.reason === 'loop' ? '路线绕成圈了，滑不出去' : '被挡住了');
+      updateStats();
+      if (hearts <= 0) {
+        over = true; won = false;
+        elapsedBase += startedAt ? Date.now() - startedAt : 0;
+        startedAt = null;
+        drawTimer();
+        setTimeout(function () { showEnd(false); }, opts.instant ? 0 : 650);
+      }
+      return { ok: false, reason: tr.reason, blockedCell: tr.blockedCell, hearts: hearts };
+    }
+    if (opts.instant) {
+      anim = { idx: idx, phase: 'slide', track: buildTrack(idx, tr), t0: 0, dur: 1 };
+      tr.events.forEach(function (ev) {
+        flashes.push({ type: ev.type, cell: ev.cell, ci: ev.ci, kind: ev.kind, t0: performance.now() });
+      });
+      finishSlide();
+      return { ok: true, portals: tr.portals, mirrors: tr.mirrors };
+    }
+    var track = buildTrack(idx, tr);
+    anim = { idx: idx, phase: 'green', track: track, t0: performance.now(),
+             dur: Math.max(420, Math.min(1150, 260 + track.sMax * 17)), curS: 0 };
+    vibrate(10);
+    return { ok: true, portals: tr.portals, mirrors: tr.mirrors };
+  }
+  function stepAnim(now) {
+    if (!anim) return;
+    if (anim.phase === 'green') {
+      if (now - anim.t0 >= 150) { anim.phase = 'slide'; anim.t0 = now; }
+      return;
+    }
+    var t = Math.min(1, (now - anim.t0) / anim.dur);
+    var s = (t * t * (3 - 2 * t)) * anim.track.sMax;
+    anim.track.evArcs.forEach(function (ev) {
+      if (!ev.fired && s >= ev.s) {
+        ev.fired = true;
+        flashes.push({ type: ev.type, cell: ev.cell, ci: ev.ci, kind: ev.kind, t0: now });
+        if (ev.type === 'portal') {
+          flashes.push({ type: 'portal', cell: ev.pair, ci: ev.ci, t0: now });
+          sndPortal();
+        } else sndMirror();
+      }
+    });
+    if (t >= 1) finishSlide();
+  }
+
+  /* ---------- 拾取（点按容错取最近箭头） ---------- */
+  function distToSeg(px, py, ax, ay, bx2, by2) {
+    var dx = bx2 - ax, dy = by2 - ay;
+    var len2 = dx * dx + dy * dy;
+    var t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+    var cx = ax + dx * t, cy = ay + dy * t;
+    return Math.hypot(px - cx, py - cy);
+  }
+  function pickArrow(boardX, boardY) {
+    var best = null, bestD = 0.85;
+    alive.forEach(function (i) {
+      if (anim && anim.idx === i) return;
+      var pts = bodyPoints(LEVEL.arrows[i]);
+      for (var k = 1; k < pts.length; k++) {
+        var d = distToSeg(boardX, boardY, pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+    });
+    return best;
+  }
+  function toBoard(clientX, clientY) {
+    var rect = canvas.getBoundingClientRect();
+    return [(clientX - rect.left - view.ox) / view.scale,
+            (clientY - rect.top - view.oy) / view.scale];
+  }
+
+  /* ---------- 指针交互：短按 / 长按 / 拖动 / 捏合 ---------- */
+  var pointers = new Map();
+  var gesture = null; // {type:'maybe-tap'|'pan'|'pinch'|'preview', ...}
+  var longPressTimer = null;
+  function cancelLongPress() {
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+  }
+  function previewText(tr) {
+    var parts = [];
+    if (tr.mirrors) parts.push('反弹 ×' + tr.mirrors);
+    if (tr.portals) parts.push('穿门 ×' + tr.portals);
+    var head = parts.length ? parts.join(' · ') + ' · ' : '';
+    if (tr.clear) return head + '可以滑出';
+    if (tr.reason === 'self') return head + '会碰到自己，滑不出去';
+    if (tr.reason === 'loop') return head + '路线绕成圈了';
+    return head + '被挡住了';
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    ensureAudio();
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      cancelLongPress();
+      preview = null; hideToast();
+      var pts = Array.from(pointers.values());
+      gesture = { type: 'pinch',
+                  d0: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+                  scale0: view.scale,
+                  mid0: [(pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2],
+                  ox0: view.ox, oy0: view.oy };
+      return;
+    }
+    if (pointers.size > 2) return;
+    var b = toBoard(e.clientX, e.clientY);
+    var idx = over ? null : pickArrow(b[0], b[1]);
+    gesture = { type: 'maybe-tap', x0: e.clientX, y0: e.clientY, idx: idx, moved: false };
+    cancelLongPress();
+    if (idx !== null && !anim) {
+      longPressTimer = setTimeout(function () {
+        if (!gesture || gesture.type !== 'maybe-tap' || gesture.moved) return;
+        gesture.type = 'preview';
+        var tr = traceArrow(idx);
+        preview = { idx: idx, trace: tr };
+        vibrate(8);
+        toast(previewText(tr), true);
+      }, 360);
+    }
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!pointers.has(e.pointerId)) return;
+    var prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!gesture) return;
+    if (gesture.type === 'pinch' && pointers.size >= 2) {
+      var pts = Array.from(pointers.values());
+      var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      var mid = [(pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2];
+      var rect = canvas.getBoundingClientRect();
+      var newScale = gesture.scale0 * (d / Math.max(1, gesture.d0));
+      // 以捏合中心为锚点缩放，并跟随中心移动平移
+      var anchorBoardX = (gesture.mid0[0] - rect.left - gesture.ox0) / gesture.scale0;
+      var anchorBoardY = (gesture.mid0[1] - rect.top - gesture.oy0) / gesture.scale0;
+      view.scale = newScale;
+      view.ox = mid[0] - rect.left - anchorBoardX * newScale;
+      view.oy = mid[1] - rect.top - anchorBoardY * newScale;
+      view.isFit = false;
+      clampView();
+      return;
+    }
+    if (gesture.type === 'maybe-tap') {
+      var dist = Math.hypot(e.clientX - gesture.x0, e.clientY - gesture.y0);
+      if (dist > 9) {
+        gesture.moved = true;
+        gesture.type = 'pan';
+        cancelLongPress();
+      }
+    }
+    if (gesture.type === 'pan') {
+      view.ox += e.clientX - prev.x;
+      view.oy += e.clientY - prev.y;
+      view.isFit = false;
+      clampView();
+    }
+  });
+  function endPointer(e) {
+    var wasPinch = gesture && gesture.type === 'pinch';
+    pointers.delete(e.pointerId);
+    if (wasPinch) {
+      if (pointers.size === 0) gesture = null;
+      else gesture = { type: 'pan' }; // 剩一指继续拖动，不误拆
+      return;
+    }
+    if (!gesture) return;
+    if (gesture.type === 'preview') {
+      preview = null;
+      hideToast();
+      gesture = null;
+      return; // 松手不误触
+    }
+    if (gesture.type === 'maybe-tap' && !gesture.moved && gesture.idx !== null) {
+      tapArrow(gesture.idx);
+    }
+    cancelLongPress();
+    gesture = null;
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', function (e) {
+    pointers.delete(e.pointerId);
+    cancelLongPress();
+    preview = null; hideToast();
+    gesture = null;
+  });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    var factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    var boardX = (mx - view.ox) / view.scale;
+    var boardY = (my - view.oy) / view.scale;
+    view.scale *= factor;
+    view.ox = mx - boardX * view.scale;
+    view.oy = my - boardY * view.scale;
+    view.isFit = false;
+    clampView();
+  }, { passive: false });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* ---------- 按钮 ---------- */
+  document.getElementById('btn-hint').addEventListener('click', function () {
+    ensureAudio();
+    if (over) return;
+    var mv = movableList();
+    if (!mv.length) { toast('没有能滑出的箭头了'); return; }
+    hintIdx = mv[0];
+    toast('提示：圈住的这支可以滑出');
+    vibrate(8);
+  });
+  document.getElementById('btn-fit').addEventListener('click', function () { fitView(); });
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    resetGame();
+    toast('重新开始');
+  });
+  document.getElementById('btn-mute').addEventListener('click', function () {
+    muted = !muted;
+    this.textContent = muted ? '声音' : '静音';
+    if (!muted) { ensureAudio(); tone(880, 0.12, 'triangle', 0.18); }
+  });
+  document.getElementById('btn-help').addEventListener('click', function () {
+    document.getElementById('help-overlay').classList.add('show');
+  });
+  document.getElementById('btn-help-close').addEventListener('click', function () {
+    document.getElementById('help-overlay').classList.remove('show');
+  });
+  document.getElementById('help-overlay').addEventListener('click', function (e) {
+    if (e.target === this) this.classList.remove('show');
+  });
+  document.getElementById('btn-again').addEventListener('click', function () {
+    resetGame();
+  });
+
+  /* ---------- 主循环 ---------- */
+  function frame(now) {
+    stepAnim(now);
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  resetGame();
+  resize();
+  fitView();
+  requestAnimationFrame(frame);
+
+  /* ---------- 测试接口（与页面真实逻辑共用） ---------- */
+  window.__game = {
+    LEVEL: LEVEL,
+    trace: function (i) { return traceArrow(i); },
+    movable: movableList,
+    tap: function (i, opts) { return tapArrow(i, opts); },
+    reset: resetGame,
+    fit: fitView,
+    view: function () { return { scale: view.scale, ox: view.ox, oy: view.oy, cw: cw, ch: ch }; },
+    state: function () {
+      return { alive: alive.size, hearts: hearts, combo: combo, removed: removed,
+               over: over, won: won, animating: !!anim, preview: preview ? preview.idx : null,
+               hint: hintIdx, muted: muted };
+    },
+    // 从任意格子沿方向发一条无占用射线（传送门枚举测试用）
+    rawTrace: function (x, y, dx, dy) {
+      var body = [[x - dx, y - dy], [x, y]];
+      return traceCore(body, {}, null);
+    },
+    // 任意身体 + 占用测试（自撞合成测试用）
+    traceBody: function (body, otherBodies) {
+      var occ = {};
+      body.forEach(function (c) { occ[c[0] + ',' + c[1]] = 'self'; });
+      (otherBodies || []).forEach(function (b, bi) {
+        b.forEach(function (c) { occ[c[0] + ',' + c[1]] = 'other' + bi; });
+      });
+      return traceCore(body, occ, 'self');
+    },
+    pick: function (boardX, boardY) { return pickArrow(boardX, boardY); },
+    boardToClient: function (boardX, boardY) {
+      var rect = canvas.getBoundingClientRect();
+      return [rect.left + view.ox + boardX * view.scale,
+              rect.top + view.oy + boardY * view.scale];
+    }
+  };
+})();
+</script>
+</body>
+</html>
