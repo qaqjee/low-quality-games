@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>最后 1% · 低质小视频</title>
+<style>
+body{margin:0;background:#0b1220;color:#f5ead2;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+h1{font-size:22px;margin:20px 16px 4px}
+p{margin:4px 16px 14px;color:#cbbf9f;font-size:14px;text-align:center}
+video{width:min(960px,100vw);aspect-ratio:16/9;background:#000}
+#status{padding:14px;font-size:14px;color:#cbbf9f}
+</style>
+</head>
+<body>
+<h1>最后 1%</h1>
+<p>你给世界的光，终会照回你身上。60 秒电影级剧情短片。</p>
+<video id="v" controls playsinline preload="metadata"></video>
+<div id="status">正在加载视频…</div>
+<script>
+(async () => {
+  const status = document.getElementById('status');
+  const parts = ['part0.txt','part1.txt','part2.txt','part3.txt','part4.txt','part5.txt','part6.txt'];
+  try {
+    let b64 = '';
+    for (let i = 0; i < parts.length; i++) {
+      status.textContent = '正在加载视频… ' + (i + 1) + '/' + parts.length;
+      const r = await fetch(parts[i]);
+      if (!r.ok) throw new Error(parts[i] + ' ' + r.status);
+      b64 += (await r.text()).trim();
+    }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], {type: 'video/mp4'}));
+    const v = document.getElementById('v');
+    v.src = url;
+    status.textContent = '加载完成，点播放。';
+  } catch (e) {
+    status.textContent = '加载失败：' + e.message + '。请通过网页服务打开本页，不要直接双击本地文件。';
+  }
+})();
+</script>
+</body>
+</html>
